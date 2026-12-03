@@ -18,11 +18,9 @@ async function createSample(req, res) {
 
     try {
 
-        // Obtener las features
-        const features = await kunnaService.getFeatures();
-
-        // Almacenar la muestra
-        const sample = await sampleService.saveSample(features);
+        // CAMBIO 1: llamar a acquireSample() y pasar sampleData a saveSample()
+        const sampleData = await kunnaService.acquireSample();
+        const sample = await sampleService.saveSample(sampleData);
 
         // Construir la respuesta según el contrato
         res.status(201).json({
@@ -36,6 +34,13 @@ async function createSample(req, res) {
 
         if (error.code === 'NOT_IMPLEMENTED') {
             return res.status(501).json({
+                message: error.message
+            });
+        }
+
+        // CAMBIO 2: devolver 502 si falla la API externa de KUNNA
+        if (error.code === 'KUNNA_ERROR') {
+            return res.status(502).json({
                 message: error.message
             });
         }
